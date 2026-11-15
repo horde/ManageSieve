@@ -12,10 +12,10 @@ authors:
     active: true
     role: lead
 version:
-  release: 2.0.0
+  release: 2.1.0-alpha
   api: 2.0.0alpha1
 state:
-  release: stable
+  release: alpha
   api: alpha
 license:
   identifier: BSD-2-Clause
