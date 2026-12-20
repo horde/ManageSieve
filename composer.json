@@ -11,13 +11,13 @@
             "role": "lead"
         }
     ],
-    "time": "2026-06-26",
+    "time": "2026-12-19",
     "repositories": [],
     "require": {
         "php": "^7.4 || ^8",
-        "horde/exception": "^3 || dev-FRAMEWORK_6_0",
-        "horde/socket_client": "^3 || dev-FRAMEWORK_6_0",
-        "horde/util": "^3 || dev-FRAMEWORK_6_0"
+        "horde/exception": "^3",
+        "horde/socket_client": "^3",
+        "horde/util": "^3"
     },
     "require-dev": {},
     "suggest": {
@@ -38,7 +38,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-FRAMEWORK_6_0": "2.x-dev"
+            "dev-FRAMEWORK_6_1": "2.x-dev"
         }
     }
 }
