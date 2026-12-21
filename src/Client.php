@@ -3,7 +3,7 @@
 /**
  * Copyright 2002-2026 Richard Heyes
  * Copyright 2006-2026 Anish Mistry
- * Copyright 2009-2026 Horde LLC (http://www.horde.org/)
+ * Copyright 2009-2026 The Horde Project (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (BSD). If you
  * did not receive this file, see http://www.horde.org/licenses/bsd.
@@ -34,7 +34,7 @@ use Horde_String;
  * @author    Jan Schneider <jan@horde.org>
  * @copyright 2002-2003 Richard Heyes
  * @copyright 2006-2008 Anish Mistry
- * @copyright 2009-2017 Horde LLC
+ * @copyright 2009-2017 The Horde Project
  * @license   http://www.horde.org/licenses/bsd BSD
  * @link      http://tools.ietf.org/html/rfc5804 RFC 5804 A Protocol for
  *            Remotely Managing Sieve Scripts
@@ -141,11 +141,23 @@ class Client
     protected $_state = self::STATE_DISCONNECTED;
 
     /**
-     * Logging handler.
+     * Logging handler. 
      *
-     * @var string|array
+     * TODO H6.1: Support both logger formats.
+     * TODO H7: Drop Horde_Log_Logger support.
+     *
+     * @var Horde_Log_Logger|Psr\Log\Logger
      */
     protected $_logger;
+
+    /**
+     * Log authentication commands verbatim. Normally we don't want this.
+     *
+     * This is a new variable introduced in H6.1 so we can make it have types.
+     *
+     * @var boolean
+     */
+    protected bool $_verbatim = false;
 
     /**
      * Maximum number of referral loops
@@ -191,6 +203,8 @@ class Client
      *     - 'tlsv1': (TLS version 1.x connection)
      *   - context: Additional options for stream_context_create().
      *   - logger: A log handler, must implement debug().
+     *   - verbatim: Log authentication commands verbatim.
+     *               This includes credentials. (DEFAULT: false)
      *
      * @throws Exception
      */
@@ -209,10 +223,12 @@ class Client
                 'secure'     => true,
                 'timeout'    => 5,
                 'user'       => '',
+                'verbatim'   => false,
                 'xoauth2_token' => null,
             ],
             $params
         );
+        $this->_verbatim = (bool) $this->_params['verbatim'];
 
         /* Try to include the Auth_SASL package.  If the package is not
          * available, we disable the authentication methods that depend upon
@@ -689,7 +705,8 @@ class Client
             sprintf(
                 'AUTHENTICATE "PLAIN" "%s"',
                 base64_encode($euser . chr(0) . $user . chr(0) . $pass)
-            )
+            ),
+            sensitive: true
         );
     }
 
@@ -704,9 +721,9 @@ class Client
      */
     protected function _authLOGIN($user, $pass, $euser)
     {
-        $this->_sendCmd('AUTHENTICATE "LOGIN"');
-        $this->_doCmd('"' . base64_encode($user) . '"', true);
-        $this->_doCmd('"' . base64_encode($pass) . '"', true);
+        $this->_sendCmd('AUTHENTICATE "LOGIN"', sensitive: true);
+        $this->_doCmd('"' . base64_encode($user) . '"', auth: true);
+        $this->_doCmd('"' . base64_encode($pass) . '"', auth: true);
     }
 
     /**
@@ -720,14 +737,20 @@ class Client
      */
     protected function _authCRAMMD5($user, $pass, $euser)
     {
-        $challenge = $this->_doCmd('AUTHENTICATE "CRAM-MD5"', true);
+        $challenge = $this->_doCmd(
+            'AUTHENTICATE "CRAM-MD5"',
+            auth: true
+        );
         $challenge = base64_decode(trim($challenge));
         $cram = Auth_SASL::factory('crammd5');
         $response = $cram->getResponse($user, $pass, $challenge);
         if (is_a($response, 'PEAR_Error')) {
             throw new Exception($response);
         }
-        $this->_sendStringResponse(base64_encode($response));
+        $this->_sendStringResponse(
+            base64_encode($response),
+            sensitive: true
+        );
     }
 
     /**
@@ -741,7 +764,10 @@ class Client
      */
     protected function _authDigestMD5($user, $pass, $euser)
     {
-        $challenge = $this->_doCmd('AUTHENTICATE "DIGEST-MD5"', true);
+        $challenge = $this->_doCmd(
+            'AUTHENTICATE "DIGEST-MD5"',
+            auth: true
+        );
         $challenge = base64_decode(trim($challenge));
         $digest = Auth_SASL::factory('digestmd5');
         // @todo Really 'localhost'?
@@ -757,8 +783,11 @@ class Client
             throw new Exception($response);
         }
 
-        $this->_sendStringResponse(base64_encode($response));
-        $result = $this->_doCmd('', true);
+        $this->_sendStringResponse(
+            base64_encode($response),
+            sensitive: true
+        );
+        $result = $this->_doCmd('', auth: true);
         if (Horde_String::upper(substr($result, 0, 2)) == 'OK') {
             return;
         }
@@ -784,7 +813,7 @@ class Client
             'AUTHENTICATE "EXTERNAL" "%s"',
             base64_encode(strlen($euser) ? $euser : $user)
         );
-        return $this->_sendCmd($cmd);
+        return $this->_sendCmd($cmd, sensitive: true);
     }
 
     /**
@@ -799,7 +828,8 @@ class Client
     protected function _authXOAUTH2($user, $token, $euser)
     {
         return $this->_sendCmd(
-            sprintf('AUTHENTICATE "XOAUTH2" "%s"', $token)
+            sprintf('AUTHENTICATE "XOAUTH2" "%s"', $token),
+            sensitive: true
         );
     }
 
@@ -976,7 +1006,7 @@ class Client
      *
      * @param string $cmd The command to send.
      */
-    protected function _sendCmd($cmd)
+    protected function _sendCmd($cmd, $sensitive = false)
     {
         try {
             $status = $this->_sock->getStatus();
@@ -987,7 +1017,11 @@ class Client
         } catch (SocketClientException $e) {
             throw new Exception($e);
         }
-        $this->_debug("C: $cmd");
+        $message = "C: $cmd";
+        if ($sensitive && !$this->_verbatim) {
+            $message = 'C: CREDENTIALS SUPPRESSED IN LOG';
+        }
+        $this->_debug($message);
     }
 
     /**
@@ -995,9 +1029,12 @@ class Client
      *
      * @param string $str The string to send.
      */
-    protected function _sendStringResponse($str)
+    protected function _sendStringResponse($str, $sensitive = false)
     {
-        return $this->_sendCmd('{' . strlen($str) . "+}\r\n" . $str);
+        return $this->_sendCmd(
+            '{' . strlen($str) . "+}\r\n" . $str,
+            sensitive: $sensitive
+        );
     }
 
     /**
@@ -1057,7 +1094,7 @@ class Client
         $referralCount = 0;
         while ($referralCount < $this->_maxReferralCount) {
             if (strlen($cmd)) {
-                $this->_sendCmd($cmd);
+                $this->_sendCmd($cmd, sensitive: $auth);
             }
 
             $response = '';
