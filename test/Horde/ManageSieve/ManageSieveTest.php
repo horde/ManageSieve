@@ -2,7 +2,7 @@
 
 /**
  * Copyright 2006-2026 Anish Mistry
- * Copyright 2009-2026 Horde LLC (http://www.horde.org/)
+ * Copyright 2009-2026 The Horde Project (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (BSD). If you
  * did not receive this file, see http://www.horde.org/licenses/bsd.
@@ -23,8 +23,8 @@ use Horde_Test_Case;
  * @package   ManageSieve
  * @author    Anish Mistry <amistry@am-productions.biz>
  * @author    Jan Schneider <jan@horde.org>
- * @copyright 2006 Anish Mistry
- * @copyright 2009-2017 Horde LLC
+ * @copyright 2006-2026 Anish Mistry
+ * @copyright 2009-2026 The Horde Project
  * @license   http://www.horde.org/licenses/bsd BSD
  * @coversNothing
  */

@@ -32,9 +32,9 @@ use Horde_String;
  * @author    Damian Fernandez Sosa <damlists@cnba.uba.ar>
  * @author    Anish Mistry <amistry@am-productions.biz>
  * @author    Jan Schneider <jan@horde.org>
- * @copyright 2002-2003 Richard Heyes
- * @copyright 2006-2008 Anish Mistry
- * @copyright 2009-2017 The Horde Project
+ * @copyright 2002-2026 Richard Heyes
+ * @copyright 2006-2026 Anish Mistry
+ * @copyright 2009-2026 The Horde Project
  * @license   http://www.horde.org/licenses/bsd BSD
  * @link      http://tools.ietf.org/html/rfc5804 RFC 5804 A Protocol for
  *            Remotely Managing Sieve Scripts
